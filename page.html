@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>近现代史期末复习助手</title>
+<style>
+:root{
+  --bg:#f5f2ea; --card:#fffdf8; --ink:#23201b; --muted:#726a5c;
+  --brand:#8c2f24; --brand-2:#b4513a; --brand-soft:#f6e6e0; --line:#e4dccd;
+  --ok:#1f6f4a; --ok-soft:#e6f0e9; --warn:#a86a12; --warn-soft:#fbf0dd;
+  --shadow:0 10px 28px rgba(90,40,30,.10);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Noto Serif SC","Songti SC","Microsoft YaHei",system-ui,sans-serif;
+  line-height:1.72; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit; cursor:pointer; border:1px solid transparent; border-radius:10px; transition:.16s}
+button:disabled{opacity:.5; cursor:not-allowed}
+.wrap{max-width:1240px; margin:0 auto; padding:22px 20px 40px}
+
+/* ---------- 顶栏 ---------- */
+header.hero{
+  border-radius:18px; padding:22px 26px; color:#fff; box-shadow:var(--shadow);
+  background:linear-gradient(135deg,#73201a 0%,#a2412f 52%,#c17038 100%);
+  position:relative; overflow:hidden;
+}
+header.hero::after{
+  content:""; position:absolute; right:-40px; top:-60px; width:260px; height:260px; border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.16),transparent 65%);
+}
+.hero-top{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap}
+.hero h1{margin:0; font-size:clamp(21px,3.1vw,30px); letter-spacing:.6px}
+.hero .sub{margin:8px 0 0; font-size:14.5px; opacity:.93}
+.hero-actions{display:flex; gap:8px; flex-wrap:wrap}
+.hero-actions button{
+  background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.34);
+  padding:7px 13px; font-size:13px; backdrop-filter:blur(2px);
+}
+.hero-actions button:hover{background:rgba(255,255,255,.24)}
+.stats{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+.stat{
+  font-size:12.5px; padding:5px 11px; border-radius:999px;
+  background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.26);
+}
+.stat b{font-weight:700; letter-spacing:.3px}
+
+/* ---------- 状态条 ---------- */
+.statusbar{
+  margin-top:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  font-size:13px; color:var(--muted);
+}
+.pill{display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:999px; border:1px solid var(--line); background:#fff}
+.pill .led{width:8px; height:8px; border-radius:50%; background:var(--muted)}
+.pill.model .led{background:var(--ok); box-shadow:0 0 0 3px var(--ok-soft)}
+.pill.offline .led{background:var(--warn); box-shadow:0 0 0 3px var(--warn-soft)}
+.pill.error .led{background:var(--brand); box-shadow:0 0 0 3px var(--brand-soft)}
+#healthMsg{flex:1 1 240px; min-width:0}
+
+/* ---------- 主栅格 ---------- */
+.grid{display:grid; grid-template-columns:minmax(0,1.62fr) minmax(0,1fr); gap:18px; margin-top:18px; align-items:start}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; box-shadow:0 2px 10px rgba(90,60,40,.04)}
+.card h2{margin:0 0 12px; font-size:16px; display:flex; align-items:center; gap:8px}
+.card h2 .dot{width:9px; height:9px; border-radius:50%; background:var(--brand)}
+.card h2 .spacer{margin-left:auto; font-size:12px; color:var(--muted); font-weight:400}
+
+/* ---------- 对话 ---------- */
+.chips{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px}
+.chips button{background:var(--brand-soft); color:var(--brand); border-color:#ecd2c8; padding:6px 12px; font-size:13px}
+.chips button:hover{background:#f0d8d0}
+#log{
+  min-height:320px; max-height:min(60vh,560px); overflow-y:auto; padding:2px 4px 2px 0;
+  display:flex; flex-direction:column; gap:14px; scroll-behavior:smooth;
+}
+#log::-webkit-scrollbar{width:8px}
+#log::-webkit-scrollbar-thumb{background:#dccfc0; border-radius:4px}
+.msg{display:flex; gap:10px; align-items:flex-start; animation:fade .22s ease-out}
+@keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+.msg .who{flex:0 0 auto; width:36px; height:36px; border-radius:11px; display:grid; place-items:center; font-size:12.5px; font-weight:700}
+.msg.user .who{background:var(--brand-soft); color:var(--brand)}
+.msg.bot .who{background:var(--ok-soft); color:var(--ok)}
+.msg .body{flex:1 1 auto; min-width:0; background:#fff; border:1px solid var(--line); border-radius:13px; padding:11px 14px; word-break:break-word}
+.msg.user .body{background:#fdf6f2}
+.msg.bot .body{white-space:pre-wrap}
+.msg .meta{margin-top:9px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12px; color:var(--muted); white-space:normal}
+.msg .meta button{background:#fff; border-color:var(--line); color:var(--muted); padding:3px 9px; font-size:12px}
+.msg .meta button:hover{color:var(--brand); border-color:var(--brand)}
+.srcchip{
+  display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:999px;
+  background:var(--brand-soft); color:var(--brand); border:1px solid #ecd2c8; font-size:12px;
+}
+.typing::after{content:"▍"; animation:blink 1s steps(2) infinite; color:var(--brand)}
+@keyframes blink{50%{opacity:0}}
+
+.entry{display:flex; gap:10px; margin-top:14px}
+textarea#q{
+  flex:1 1 auto; min-height:54px; max-height:150px; resize:vertical; padding:12px 14px;
+  border-radius:12px; border:1px solid var(--line); font:inherit; background:#fff; color:var(--ink);
+}
+textarea#q:focus{outline:2px solid var(--brand-soft); border-color:var(--brand)}
+#send{background:var(--brand); color:#fff; font-weight:700; min-width:92px; padding:0 18px}
+#send:hover{background:#7a281e}
+.icon-btn{
+  flex:0 0 auto; width:44px; border:1px solid var(--line); background:#fff; color:var(--muted);
+  display:grid; place-items:center; font-size:17px;
+}
+.icon-btn:hover{color:var(--brand); border-color:var(--brand)}
+.icon-btn.live{color:#fff; background:var(--brand); border-color:var(--brand); animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.65}}
+.tools{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center}
+.tools button{background:#fff; border-color:var(--line); color:var(--muted); padding:6px 12px; font-size:13px}
+.tools button:hover{color:var(--brand); border-color:var(--brand)}
+.tools .hint{font-size:12px; color:var(--muted); margin-left:auto}
+
+/* ---------- 侧栏 ---------- */
+.tabs{display:flex; gap:6px; margin-bottom:14px; flex-wrap:wrap}
+.tabs button{
+  background:transparent; border:1px solid var(--line); color:var(--muted);
+  padding:6px 12px; font-size:13px; border-radius:999px;
+}
+.tabs button.on{background:var(--brand); color:#fff; border-color:var(--brand)}
+.pane{display:none}
+.pane.on{display:block}
+
+/* 资料卡 */
+.kb{display:flex; flex-direction:column; gap:9px; max-height:min(58vh,540px); overflow-y:auto; padding-right:4px}
+.kb::-webkit-scrollbar{width:8px}
+.kb::-webkit-scrollbar-thumb{background:#dccfc0; border-radius:4px}
+.kbcard{
+  border:1px solid var(--line); border-left:3px solid var(--brand); border-radius:10px;
+  padding:10px 12px; background:#fff; cursor:pointer; transition:.16s;
+}
+.kbcard:hover{border-color:var(--brand); background:#fdf7f3; transform:translateX(2px)}
+.kbcard .no{font-size:11.5px; color:var(--brand); font-weight:700; letter-spacing:.4px}
+.kbcard .ttl{font-weight:700; margin:1px 0 4px; font-size:14px}
+.kbcard .sum{color:var(--muted); font-size:12.5px; line-height:1.55}
+.kbcard .kw{display:flex; gap:5px; flex-wrap:wrap; margin-top:7px}
+.kbcard .kw span{font-size:11.5px; color:var(--muted); background:#f4efe6; border-radius:5px; padding:1px 6px}
+.searchbox{display:flex; gap:8px; margin-bottom:12px}
+.searchbox input{
+  flex:1 1 auto; padding:8px 12px; border-radius:10px; border:1px solid var(--line);
+  font:inherit; font-size:13.5px; background:#fff; color:var(--ink);
+}
+.searchbox input:focus{outline:2px solid var(--brand-soft); border-color:var(--brand)}
+
+/* 时间轴 */
+.tl{position:relative; max-height:min(58vh,560px); overflow-y:auto; padding-left:18px}
+.tl::before{content:""; position:absolute; left:6px; top:6px; bottom:6px; width:2px; background:linear-gradient(var(--brand),#d8b98e)}
+.tlnode{position:relative; padding:8px 0 12px 8px}
+.tlnode::before{content:""; position:absolute; left:-16px; top:14px; width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid var(--brand)}
+.tlnode .yr{font-size:11.5px; color:var(--brand); font-weight:700; letter-spacing:.4px}
+.tlnode .ttl{font-weight:700; font-size:14px; margin:1px 0 3px}
+.tlnode .sum{font-size:12.5px; color:var(--muted); line-height:1.55}
+.tlnode:hover .ttl{color:var(--brand)}
+
+/* 抽认卡 */
+.flash{display:flex; flex-direction:column; gap:12px}
+.flipcard{
+  position:relative; min-height:170px; border-radius:14px; border:1px solid var(--line);
+  background:#fff; padding:16px; cursor:pointer; transition:.2s; display:flex; flex-direction:column;
+}
+.flipcard:hover{border-color:var(--brand); box-shadow:var(--shadow)}
+.flipcard .face{font-size:11.5px; color:var(--muted); letter-spacing:.6px; text-transform:uppercase}
+.flipcard .content{margin:8px 0 0; font-size:14.5px; line-height:1.7}
+.flipcard .content ul{margin:6px 0 0; padding-left:18px}
+.flipcard .content li{margin:3px 0; font-size:13.5px}
+.flipcard .tip{margin-top:auto; font-size:11.5px; color:var(--muted)}
+.flash-nav{display:flex; gap:8px; align-items:center; justify-content:space-between; font-size:12.5px; color:var(--muted)}
+.flash-nav button{background:#fff; border-color:var(--line); color:var(--muted); padding:5px 12px; font-size:12.5px}
+.flash-nav button:hover{color:var(--brand); border-color:var(--brand)}
+
+/* 自测 */
+.quiz .q{margin-bottom:14px; padding-bottom:12px; border-bottom:1px dashed var(--line)}
+.quiz .q:last-child{border-bottom:0}
+.quiz .qt{font-size:13.5px; line-height:1.65; margin-bottom:8px}
+.quiz .opts{display:flex; flex-direction:column; gap:6px}
+.quiz .opt{
+  border:1px solid var(--line); border-radius:9px; padding:7px 11px; font-size:13px;
+  background:#fff; color:var(--ink); text-align:left;
+}
+.quiz .opt:hover{border-color:var(--brand); background:#fdf7f3}
+.quiz .opt.right{background:var(--ok-soft); border-color:var(--ok); color:var(--ok); font-weight:700}
+.quiz .opt.wrong{background:#fbe7e3; border-color:var(--brand); color:var(--brand)}
+.quiz .fb{margin-top:7px; font-size:12.5px; color:var(--muted); white-space:pre-wrap}
+.quiz .score{
+  display:flex; align-items:center; gap:10px; margin-top:14px; padding:10px 12px;
+  border-radius:11px; background:var(--brand-soft); color:var(--brand); font-size:13.5px;
+}
+.quiz .score button{background:#fff; border-color:#ecd2c8; color:var(--brand); padding:5px 12px; font-size:12.5px}
+
+footer{margin-top:26px; color:var(--muted); font-size:12px; text-align:center; line-height:1.9}
+kbd{
+  font-family:ui-monospace,monospace; font-size:11.5px; background:#fff; border:1px solid var(--line);
+  border-bottom-width:2px; border-radius:5px; padding:0 5px; color:var(--muted);
+}
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(12px);
+  background:#2b2622; color:#fff; font-size:13px; padding:9px 16px; border-radius:999px;
+  opacity:0; pointer-events:none; transition:.22s; z-index:50;
+}
+.toast.on{opacity:1; transform:translateX(-50%)}
+
+@media (max-width:900px){
+  .grid{grid-template-columns:1fr}
+  #log{max-height:none}
+  .wrap{padding:14px 12px 30px}
+  header.hero{padding:18px 16px}
+  .entry{flex-direction:column}
+  #send{width:100%; padding:13px 0}
+  .icon-btn{width:100%; height:44px}
+  .msg .who{width:31px; height:31px; font-size:11.5px}
+  .card{padding:15px 14px}
+  .kb,.tl{max-height:none}
+  .tools .hint{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>近现代史期末复习助手</h1>
+        <p class="sub">把 12 节课件整理成知识库，问哪个知识点都能答，每句回答都标出出处；资料里没有的，直接说没有。</p>
+      </div>
+      <div class="hero-actions">
+        <button id="btnHealth">测试连接</button>
+        <button id="btnExport">导出对话</button>
+        <button id="btnTheme">夜间模式</button>
+      </div>
+    </div>
+    <div class="stats" id="stats">
+      <span class="stat">课程 <b>《中国近现代史纲要》</b></span>
+      <span class="stat">知识库 <b id="stSections">12</b> 节</span>
+      <span class="stat">事实条目 <b id="stFacts">—</b> 条</span>
+      <span class="stat">覆盖 <b id="stSpan">—</b></span>
+      <span class="stat">记忆 <b>最近 3 轮</b></span>
+    </div>
+  </header>
+
+  <div class="statusbar">
+    <span class="pill offline" id="pill"><span class="led"></span><span id="pillText">检查中…</span></span>
+    <span id="healthMsg">正在检查模型连接…</span>
+  </div>
+
+  <div class="grid">
+    <!-- ============ 主区：对话 ============ -->
+    <section class="card">
+      <h2><span class="dot"></span>AI 对话区<span class="spacer" id="turnBadge">第 0 轮</span></h2>
+
+      <div class="chips" id="chips">
+        <button data-q="鸦片战争爆发的直接原因是什么？">鸦片战争</button>
+        <button data-q="《马关条约》割了哪些地方，赔了多少钱？">马关条约</button>
+        <button data-q="遵义会议为什么被称为转折点？">遵义会议</button>
+        <button data-q="戊戌变法和辛亥革命在时间上有什么区别？">两场变法</button>
+        <button data-q="今天银川穿什么衣服？">超范围提问</button>
+      </div>
+
+      <div id="log" aria-live="polite">
+        <div id="hint" class="msg bot">
+          <div class="who">AI</div>
+          <div class="body" style="border-style:dashed">在下面输入问题，或者点上面的示例。回答固定四行：结论、要点、原文、出处。
+<span style="color:var(--muted); font-size:12.5px">连续追问会带上最近 3 轮上下文，可以直接问“那它为什么失败”。</span></div>
+        </div>
+      </div>
+
+      <div class="entry">
+        <textarea id="q" placeholder="例如：《南京条约》割了哪块地方？（Ctrl + Enter 发送）"></textarea>
+        <button class="icon-btn" id="btnVoice" title="语音输入（Chrome / Edge）">🎙</button>
+        <button id="send">发送</button>
+      </div>
+
+      <div class="tools">
+        <button id="copy">复制回答</button>
+        <button id="regen">重新生成</button>
+        <button id="stop" disabled>停止</button>
+        <button id="clear">清空对话</button>
+        <span class="hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 发送 · <kbd>Esc</kbd> 停止</span>
+      </div>
+    </section>
+
+    <!-- ============ 侧栏 ============ -->
+    <aside class="card">
+      <h2><span class="dot"></span>资料与复习</h2>
+      <div class="tabs" id="tabs">
+        <button data-pane="kb" class="on">资料卡</button>
+        <button data-pane="tl">时间轴</button>
+        <button data-pane="flash">抽认卡</button>
+        <button data-pane="quiz">自测</button>
+      </div>
+
+      <!-- 资料卡 -->
+      <div class="pane on" id="pane-kb">
+        <div class="searchbox">
+          <input id="kbSearch" placeholder="搜关键词，如 条约、叛乱、根据地">
+        </div>
+        <div class="kb" id="kbList"></div>
+      </div>
+
+      <!-- 时间轴 -->
+      <div class="pane" id="pane-tl">
+        <div class="tl" id="tlList"></div>
+      </div>
+
+      <!-- 抽认卡 -->
+      <div class="pane" id="pane-flash">
+        <div class="flash">
+          <div class="flipcard" id="flipcard">
+            <div class="face" id="flashEra">—</div>
+            <div class="content" id="flashFront">加载中…</div>
+            <div class="tip">点一下卡片翻面看关键事实</div>
+          </div>
+          <div class="flash-nav">
+            <button id="flashPrev">上一张</button>
+            <span id="flashIdx">1 / 12</span>
+            <button id="flashNext">下一张</button>
+            <button id="flashShuffle">打乱</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自测 -->
+      <div class="pane" id="pane-quiz">
+        <div class="quiz" id="quizList"></div>
+        <div class="score" id="quizScore" style="display:none">
+          <span id="quizScoreText">—</span>
+          <button id="quizAgain" style="margin-left:auto">换一批题</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    《人工智能概论》期末大作业 · 基于大模型与近代史知识库的期末复习助手<br>
+    回答只引自 <b>资料.txt</b>，出处可核对；密钥保存在本地 .env，页面源码里没有 Key
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========================================================= 基础设施 */
+const $ = (id) => document.getElementById(id);
+const log = $("log"), box = $("q"), sendBtn = $("send"), stopBtn = $("stop");
+const state = { streaming: null, lastQuestion: "", turns: 0, cards: [], cardIdx: 0, cardFlipped: false };
+let abortStream = null;
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("on"), 1800);
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+/* ========================================================= 渲染对话 */
+function addMsg(who, text, opts = {}) {
+  const hint = $("hint");
+  if (hint) hint.remove();
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + (who === "你" ? "user" : "bot");
+
+  const avatar = document.createElement("div");
+  avatar.className = "who";
+  avatar.textContent = who === "你" ? "你" : "AI";
+
+  const body = document.createElement("div");
+  body.className = "body";
+  body.textContent = text || "";
+
+  wrap.appendChild(avatar);
+  wrap.appendChild(body);
+  log.appendChild(wrap);
+  log.scrollTop = log.scrollHeight;
+  return { wrap, body };
+}
+
+function finishMsg(node, data) {
+  const meta = document.createElement("div");
+  meta.className = "meta";
+
+  const modeText = data.mode === "model" ? "已接入智谱大模型"
+    : data.mode === "fallback" ? "模型异常，已退回资料原文"
+    : "离线演示模式";
+  const mode = document.createElement("span");
+  mode.textContent = modeText;
+  meta.appendChild(mode);
+
+  (data.sources || []).forEach((s) => {
+    const chip = document.createElement("button");
+    chip.className = "srcchip";
+    chip.textContent = `第 ${s.number} 节 · ${s.title}`;
+    chip.onclick = () => {
+      switchPane("kb");
+      filterKb("");
+      const target = [...$("kbList").children].find((el) => el.querySelector(".no")?.textContent.startsWith(`第 ${s.number} 节`));
+      if (target) {
+        target.scrollIntoView({ block: "nearest" });
+        target.style.background = "var(--brand-soft)";
+        setTimeout(() => { target.style.background = ""; }, 1200);
+      }
+    };
+    meta.appendChild(chip);
+  });
+
+  const copy = document.createElement("button");
+  copy.textContent = "复制";
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(node.body.textContent); toast("已复制这条回答"); }
+    catch (e) { toast("复制失败，请手动选择"); }
+  };
+  meta.appendChild(copy);
+
+  const again = document.createElement("button");
+  again.textContent = "重答";
+  again.onclick = () => { if (state.lastQuestion) ask(state.lastQuestion, true); };
+  meta.appendChild(again);
+
+  node.body.appendChild(meta);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ========================================================= 流式提问 */
+async function ask(question, silent = false) {
+  question = (question || "").trim();
+  if (!question || abortStream) return;
+  if (!silent) addMsg("你", question);
+  state.lastQuestion = question;
+  box.value = "";
+
+  const node = addMsg("AI", "");
+  node.body.classList.add("typing");
+
+  sendBtn.disabled = true;
+  sendBtn.textContent = "回答中";
+  stopBtn.disabled = false;
+
+  let acc = "", mode = "local", sources = [];
+  const ctrl = { aborted: false };
+  abortStream = ctrl;
+
+  try {
+    const resp = await fetch("/api/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    if (!resp.ok || !resp.body) throw new Error("bad response");
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder("utf-8");
+    let buf = "";
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop() || "";
+      for (const part of parts) {
+        const line = part.split("\n").find((l) => l.startsWith("data:"));
+        if (!line) continue;
+        let ev;
+        try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
+        if (ev.type === "start") {
+          mode = ev.mode; sources = ev.sources || [];
+        } else if (ev.type === "delta") {
+          acc += ev.text;
+          node.body.textContent = acc;
+          log.scrollTop = log.scrollHeight;
+        } else if (ev.type === "done") {
+          acc = ev.answer || acc;
+          node.body.textContent = acc;
+          sources = ev.sources || sources;
+        } else if (ev.type === "turns") {
+          setTurns(ev.turns);
+        } else if (ev.type === "error") {
+          node.body.textContent = "回答中断了（" + ev.message + "），重试一次看看。";
+        }
+      }
+      if (ctrl.aborted) break;
+    }
+  } catch (err) {
+    node.body.textContent = ctrl.aborted ? acc + "\n（已手动停止）"
+      : "请求没发出去。先确认运行 history_app.py 的窗口还开着，再刷新页面重试。";
+  } finally {
+    node.body.classList.remove("typing");
+    if (acc) finishMsg(node, { mode, sources });
+    sendBtn.disabled = false;
+    sendBtn.textContent = "发送";
+    stopBtn.disabled = true;
+    abortStream = null;
+  }
+}
+
+function setTurns(n) {
+  state.turns = n;
+  $("turnBadge").textContent = `第 ${n} 轮`;
+}
+
+/* ========================================================= 资料卡 / 时间轴 / 抽认卡 / 自测 */
+async function loadKnowledge() {
+  const resp = await fetch("/api/sections");
+  const data = await resp.json();
+  const stats = data.stats || {};
+  $("stSections").textContent = stats.sections || "12";
+  $("stFacts").textContent = stats.facts || "—";
+  $("stSpan").textContent = stats.span || "—";
+  KB = data.sections || [];
+  renderKb(KB);
+}
+
+let KB = [];
+function renderKb(list, hl) {
+  const box = $("kbList");
+  box.innerHTML = "";
+  if (!list.length) {
+    box.innerHTML = '<div style="color:var(--muted);font-size:13px">没有匹配的章节，换个关键词试试。</div>';
+    return;
+  }
+  list.forEach((s) => {
+    const el = document.createElement("div");
+    el.className = "kbcard";
+    el.innerHTML =
+      `<div class="no">第 ${s.number} 节 · ${esc(s.era || "")}</div>` +
+      `<div class="ttl">${esc(s.title)}</div>` +
+      `<div class="sum">${esc(s.summary)}</div>` +
+      `<div class="kw">${(s.keywords || []).slice(0, 5).map((k) => `<span>${esc(k)}</span>`).join("")}</div>`;
+    el.onclick = () => ask(`第 ${s.number} 节 ${s.title} 讲了什么？`);
+    box.appendChild(el);
+  });
+  if (hl) box.scrollTop = 0;
+}
+
+function filterKb(kw) {
+  const q = String(kw || "").trim();
+  $("kbSearch").value = q === "" ? "" : q;
+  if (!q) return renderKb(KB);
+  const t = q.toLowerCase();
+  renderKb(KB.filter((s) =>
+    (s.title + s.summary + (s.keywords || []).join("")).toLowerCase().includes(t)
+  ), true);
+}
+
+async function loadTimeline() {
+  const resp = await fetch("/api/timeline");
+  const data = await resp.json();
+  const box = $("tlList");
+  box.innerHTML = "";
+  (data.timeline || []).forEach((s) => {
+    const el = document.createElement("div");
+    el.className = "tlnode";
+    el.innerHTML = `<div class="yr">${esc(s.era)}</div>` +
+      `<div class="ttl">第 ${s.number} 节 · ${esc(s.title)}</div>` +
+      `<div class="sum">${esc(s.summary)}</div>`;
+    el.onclick = () => ask(`第 ${s.number} 节 ${s.title} 讲了什么？`);
+    box.appendChild(el);
+  });
+}
+
+async function loadFlashcards() {
+  const resp = await fetch("/api/flashcards");
+  const data = await resp.json();
+  state.cards = data.cards || [];
+  state.cardIdx = 0;
+  renderCard();
+}
+
+function renderCard() {
+  const card = state.cards[state.cardIdx];
+  if (!card) return;
+  const el = $("flipcard");
+  $("flashEra").textContent = `第 ${card.number} 节 · ${card.era}`;
+  if (state.cardFlipped) {
+    $("flashFront").innerHTML = `<b>${esc(card.title)}</b><ul>${(card.back || []).map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`;
+    el.querySelector(".tip").textContent = "点一下翻回摘要";
+  } else {
+    $("flashFront").textContent = card.front;
+    el.querySelector(".tip").textContent = "点一下卡片翻面看关键事实";
+  }
+  $("flashIdx").textContent = `${state.cardIdx + 1} / ${state.cards.length}`;
+}
+
+async function loadQuiz() {
+  const resp = await fetch("/api/quiz", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ count: 5 }),
+  });
+  const data = await resp.json();
+  const list = $("quizList");
+  list.innerHTML = "";
+  let answered = 0, right = 0;
+
+  (data.quiz || []).forEach((item, qi) => {
+    const wrap = document.createElement("div");
+    wrap.className = "q";
+    wrap.innerHTML = `<div class="qt">${qi + 1}. ${esc(item.question)}</div><div class="opts"></div><div class="fb"></div>`;
+    const opts = wrap.querySelector(".opts");
+    const fb = wrap.querySelector(".fb");
+
+    item.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "opt";
+      btn.textContent = `第 ${opt.number} 节 · ${opt.title}`;
+      btn.onclick = () => {
+        if (wrap.dataset.done) return;
+        wrap.dataset.done = "1";
+        answered++;
+        const ok = opt.number === item.answer;
+        if (ok) right++;
+        btn.classList.add(ok ? "right" : "wrong");
+        if (!ok) {
+          [...opts.children].forEach((b, i) => {
+            if (item.options[i].number === item.answer) b.classList.add("right");
+          });
+        }
+        fb.textContent = (ok ? "✔ 答对了。" : "✘ 答错了。") + item.explain;
+        if (answered === (data.quiz || []).length) {
+          $("quizScore").style.display = "flex";
+          $("quizScoreText").textContent = `本轮得分 ${right} / ${answered}`;
+        }
+      };
+      opts.appendChild(btn);
+    });
+    list.appendChild(wrap);
+  });
+  $("quizScore").style.display = "none";
+}
+
+/* ========================================================= 交互 */
+function switchPane(name) {
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.pane === name));
+  document.querySelectorAll(".pane").forEach((p) => p.classList.toggle("on", p.id === "pane-" + name));
+}
+
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  switchPane(b.dataset.pane);
+  if (b.dataset.pane === "flash" && !state.cards.length) loadFlashcards();
+  if (b.dataset.pane === "quiz") loadQuiz();
+  if (b.dataset.pane === "tl") loadTimeline();
+});
+
+$("chips").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) ask(b.dataset.q);
+});
+
+sendBtn.onclick = () => ask(box.value);
+box.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(box.value); }
+});
+stopBtn.onclick = () => { if (abortStream) abortStream.aborted = true; };
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && abortStream) abortStream.aborted = true;
+});
+
+$("copy").onclick = async () => {
+  const bodies = [...log.querySelectorAll(".msg.bot .body")].filter((b) => b.textContent.trim());
+  if (!bodies.length) return toast("还没有可复制的回答");
+  const last = bodies[bodies.length - 1];
+  const clone = last.cloneNode(true);
+  clone.querySelectorAll(".meta").forEach((m) => m.remove());
+  try { await navigator.clipboard.writeText(clone.textContent.trim()); toast("已复制最近一条回答"); }
+  catch (e) { toast("复制失败，请手动选择"); }
+};
+$("regen").onclick = () => { if (state.lastQuestion) ask(state.lastQuestion, true); else toast("先问一句再重答"); };
+$("clear").addEventListener("click", async () => {
+  await fetch("/api/reset", { method: "POST" });
+  log.innerHTML = '<div class="msg bot"><div class="who">AI</div><div class="body">对话已清空，可以重新提问。</div></div>';
+  state.lastQuestion = "";
+  setTurns(0);
+  toast("对话已清空");
+});
+
+$("btnExport").onclick = () => {
+  const lines = [];
+  log.querySelectorAll(".msg").forEach((m) => {
+    const who = m.classList.contains("user") ? "我" : "助手";
+    const body = m.querySelector(".body");
+    if (!body) return;
+    const clone = body.cloneNode(true);
+    clone.querySelectorAll(".meta").forEach((x) => x.remove());
+    const text = clone.textContent.trim();
+    if (text) lines.push(`【${who}】${text}`);
+  });
+  if (!lines.length) return toast("还没有对话可导出");
+  const blob = new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "复习助手对话记录.txt";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("已导出对话记录");
+};
+
+$("kbSearch").addEventListener("input", (e) => filterKb(e.target.value));
+
+/* 抽认卡交互 */
+$("flipcard").onclick = () => { state.cardFlipped = !state.cardFlipped; renderCard(); };
+$("flashPrev").onclick = () => { if (!state.cards.length) return; state.cardIdx = (state.cardIdx - 1 + state.cards.length) % state.cards.length; state.cardFlipped = false; renderCard(); };
+$("flashNext").onclick = () => { if (!state.cards.length) return; state.cardIdx = (state.cardIdx + 1) % state.cards.length; state.cardFlipped = false; renderCard(); };
+$("flashShuffle").onclick = () => {
+  if (!state.cards.length) return;
+  state.cards = state.cards.map((c) => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  state.cardIdx = 0; state.cardFlipped = false; renderCard(); toast("已打乱");
+};
+$("quizAgain").onclick = loadQuiz;
+
+/* 语音输入 */
+$("btnVoice").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast("这个浏览器不支持语音输入，用 Chrome 或 Edge 试试");
+  const rec = new SR();
+  rec.lang = "zh-CN";
+  rec.interimResults = false;
+  const btn = $("btnVoice");
+  btn.classList.add("live");
+  btn.textContent = "◉";
+  rec.onresult = (ev) => {
+    const text = ev.results[0][0].transcript.trim();
+    box.value = text;
+    toast("听到：" + text);
+  };
+  rec.onerror = () => toast("没听清，再点一次试试");
+  rec.onend = () => { btn.classList.remove("live"); btn.textContent = "🎙"; };
+  rec.start();
+};
+
+/* 测试连接 */
+$("btnHealth").onclick = async () => {
+  const pill = $("pill"), text = $("pillText"), msg = $("healthMsg");
+  text.textContent = "检查中…";
+  msg.textContent = "正在拿你的密钥试一次对话，稍等…";
+  try {
+    const resp = await fetch("/api/health");
+    const data = await resp.json();
+    pill.className = "pill " + (data.ok ? "model" : (data.mode === "offline" ? "offline" : "error"));
+    text.textContent = data.ok ? "已接入模型" : "离线模式";
+    let m = data.message || "";
+    if (!data.ok && (data.tried || []).length) m += " 明细：" + data.tried.join("；");
+    msg.textContent = m;
+    toast(data.ok ? "模型接通了" : "仍是离线模式，看上方说明");
+  } catch (err) {
+    pill.className = "pill error";
+    text.textContent = "检查失败";
+    msg.textContent = "连不上本地服务，确认 python history_app.py 还在运行。";
+  }
+};
+
+/* 夜间模式 */
+$("btnTheme").onclick = () => {
+  const on = document.body.classList.toggle("night");
+  $("btnTheme").textContent = on ? "日间模式" : "夜间模式";
+};
+document.head.insertAdjacentHTML("beforeend", `<style>
+body.night{--bg:#1b1916; --card:#252220; --ink:#eae4da; --muted:#a2978a; --line:#3a352f; --brand:#e0765c; --brand-soft:#3a2a26; --ok:#79c99a; --ok-soft:#24322a; --warn:#e0b063; --warn-soft:#3a2f22; --shadow:0 10px 28px rgba(0,0,0,.4)}
+body.night .msg .body, body.night .kbcard, body.night .flipcard, body.night .quiz .opt, body.night .tools button, body.night .msg .meta button, body.night .tabs button{background:#2b2724}
+body.night .msg.user .body{background:#332b26}
+body.night .kbcard:hover, body.night .quiz .opt:hover{background:#342d27}
+body.night textarea#q, body.night .searchbox input, body.night .icon-btn{background:#2b2724; color:var(--ink)}
+body.night .srcchip{background:#3a2a26}
+body.night .kbcard .kw span{background:#332e28}
+body.night .tl::before{background:linear-gradient(var(--brand),#5a4a3a)}
+</style>`);
+
+/* ========================================================= 启动 */
+(async function boot() {
+  loadKnowledge();
+  loadTimeline();
+  loadFlashcards();
+  try {
+    const resp = await fetch("/api/health");
+    const data = await resp.json();
+    $("pill").className = "pill " + (data.ok ? "model" : (data.mode === "offline" ? "offline" : "error"));
+    $("pillText").textContent = data.ok ? "已接入模型" : "离线演示模式";
+    $("healthMsg").textContent = data.message || "";
+  } catch (e) {
+    $("pill").className = "pill error";
+    $("pillText").textContent = "服务异常";
+    $("healthMsg").textContent = "连不上本地服务，确认 python history_app.py 还开着。";
+  }
+})();
+</script>
+</body>
+</html>
